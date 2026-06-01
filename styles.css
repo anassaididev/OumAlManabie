@@ -54,7 +54,8 @@ body {
   overscroll-behavior: none;
   color: var(--color-ink);
   background:
-    radial-gradient(circle at 18% 12%, rgba(198, 161, 91, 0.16), transparent 30rem),
+    radial-gradient(circle at 20% 12%, rgba(198, 161, 91, 0.14), transparent 30rem),
+    radial-gradient(circle at 80% 80%, rgba(247, 241, 232, 0.07), transparent 26rem),
     linear-gradient(145deg, #050505 0%, #0b0b0b 52%, #15120d 100%);
   font-family: var(--font-display);
   line-height: 1.5;
@@ -91,66 +92,142 @@ a {
 .site-shell {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .site-shell::before {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   content: "";
   background-image:
     linear-gradient(var(--color-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
   background-size: 4rem 4rem;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent 72%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 72%);
+}
+
+.hero {
+  --hero-bg-opacity: 1;
+  --hero-glow-scale: 1;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  min-height: 100vh;
+  padding: var(--page-gutter);
+  overflow: hidden;
+  text-align: center;
+  background: transparent;
+  transform-origin: center center;
+}
+
+.hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  content: "";
+  opacity: var(--hero-bg-opacity);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(198, 161, 91, 0.2), transparent 22rem),
+    radial-gradient(circle at 50% 100%, rgba(247, 241, 232, 0.08), transparent 34rem),
+    linear-gradient(180deg, #030303 0%, #080806 54%, #100d08 100%);
+}
+
+.hero::after {
+  position: absolute;
+  inset: 8%;
+  z-index: -1;
+  content: "";
+  border: 1px solid rgba(198, 161, 91, 0.18);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.hero__atmosphere {
+  position: absolute;
+  inset: auto auto -18rem 50%;
+  z-index: -1;
+  width: min(72rem, 120vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.58;
+  background: radial-gradient(circle, rgba(198, 161, 91, 0.26), transparent 66%);
+  filter: blur(3rem);
+  transform: translateX(-50%) scale(var(--hero-glow-scale));
+  transform-origin: center;
+}
+
+.hero__content {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  width: min(100%, 94rem);
+}
+
+.hero__kicker,
+.eyebrow {
+  color: var(--color-gold);
+  font-size: clamp(0.72rem, 1vw, 0.88rem);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.hero__title {
+  max-width: none;
+  color: var(--color-ink);
+  font-size: clamp(4.25rem, 12vw, 12.5rem);
+  font-weight: 600;
+  line-height: 0.82;
+  letter-spacing: clamp(0.12em, 1.25vw, 0.34em);
+  text-transform: uppercase;
+  text-wrap: balance;
+  transform-origin: center center;
+}
+
+.hero__subtitle {
+  max-width: 42rem;
+  color: rgba(247, 241, 232, 0.78);
+  font-size: clamp(1rem, 1.65vw, 1.45rem);
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .section {
+  position: relative;
+  z-index: 1;
   display: grid;
   min-height: 100svh;
   padding: clamp(6rem, 10vw, 10rem) var(--page-gutter);
   border-bottom: 1px solid var(--color-line);
 }
 
-.hero {
-  align-content: end;
-  gap: clamp(1.25rem, 3vw, 2rem);
+.section--intro {
+  background:
+    linear-gradient(180deg, rgba(5, 5, 5, 0.72), rgba(5, 5, 5, 0.96)),
+    radial-gradient(circle at 16% 22%, rgba(198, 161, 91, 0.18), transparent 32rem);
 }
 
 .eyebrow {
-  color: var(--color-gold);
-  font-size: clamp(0.72rem, 1vw, 0.88rem);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  margin-bottom: 1rem;
 }
 
-h1,
 h2 {
   max-width: 12ch;
+  font-size: clamp(3rem, 8vw, 7.5rem);
   font-weight: 600;
   line-height: 0.92;
   letter-spacing: -0.065em;
-}
-
-h1 {
-  font-size: clamp(4.5rem, 15vw, 13rem);
-}
-
-h2 {
-  font-size: clamp(3rem, 8vw, 7.5rem);
 }
 
 p {
   max-width: 42rem;
   color: var(--color-muted);
   font-size: clamp(1rem, 1.5vw, 1.25rem);
-}
-
-.hero__copy {
-  max-width: 38rem;
 }
 
 .section--split {
@@ -179,6 +256,23 @@ p {
 }
 
 @media (max-width: 760px) {
+  .hero {
+    padding-inline: 1rem;
+  }
+
+  .hero::after {
+    inset: 1rem;
+  }
+
+  .hero__title {
+    font-size: clamp(3.25rem, 18vw, 7rem);
+    letter-spacing: 0.08em;
+  }
+
+  .hero__subtitle {
+    letter-spacing: 0.1em;
+  }
+
   .section--split {
     grid-template-columns: 1fr;
   }

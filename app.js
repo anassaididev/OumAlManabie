@@ -17,6 +17,48 @@ gsap.ticker.add((time) => {
 
 gsap.ticker.lagSmoothing(0);
 
+const hero = document.querySelector("#hero");
+
+if (hero) {
+  const heroTitle = hero.querySelector(".hero__title");
+  const heroSubtitle = hero.querySelector(".hero__subtitle");
+  const heroKicker = hero.querySelector(".hero__kicker");
+  const heroAtmosphere = hero.querySelector(".hero__atmosphere");
+
+  gsap.set(heroTitle, { scale: 0.96, willChange: "transform, opacity" });
+  gsap.set([heroSubtitle, heroKicker], { willChange: "transform, opacity" });
+
+  gsap.timeline({
+    defaults: { ease: "none" },
+    scrollTrigger: {
+      trigger: hero,
+      start: "top top",
+      end: "+=160%",
+      scrub: true,
+      pin: true,
+      pinSpacing: false,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    },
+  })
+    .to(
+      heroTitle,
+      {
+        scale: 1.24,
+        yPercent: -8,
+        opacity: 0,
+        letterSpacing: "0.48em",
+        duration: 1,
+      },
+      0,
+    )
+    .to(heroSubtitle, { y: -42, opacity: 0, duration: 0.75 }, 0)
+    .to(heroKicker, { y: -28, opacity: 0, duration: 0.6 }, 0)
+    .to(hero, { "--hero-bg-opacity": 0.08, duration: 1 }, 0)
+    .to(hero, { "--hero-glow-scale": 1.7, duration: 1 }, 0)
+    .to(heroAtmosphere, { opacity: 0.08, duration: 0.9 }, 0.1);
+}
+
 window.addEventListener("load", () => {
   ScrollTrigger.refresh();
 });
