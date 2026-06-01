@@ -679,6 +679,73 @@ if (bentoSection) {
 }
 
 
+const horizontalSection = document.querySelector("#horizontal-scroll-section");
+
+if (horizontalSection) {
+  const horizontalWrapper = horizontalSection.querySelector(".horizontal-wrapper");
+  const horizontalPanels = gsap.utils.toArray(".horizontal-panel", horizontalSection);
+  let horizontalReturnDelay;
+
+  gsap.set(horizontalPanels, {
+    transformPerspective: 1400,
+    transformOrigin: "center center",
+    force3D: true,
+    willChange: "transform, opacity",
+  });
+
+  const panelMomentumControls = horizontalPanels.map((panel) => ({
+    skewX: gsap.quickTo(panel, "skewX", { duration: 0.22, ease: "power3.out" }),
+    rotationY: gsap.quickTo(panel, "rotationY", { duration: 0.22, ease: "power3.out" }),
+    z: gsap.quickTo(panel, "z", { duration: 0.22, ease: "power3.out" }),
+  }));
+
+  const settleHorizontalPanels = () => {
+    horizontalReturnDelay?.kill();
+    gsap.to(horizontalPanels, {
+      skewX: 0,
+      rotationY: 0,
+      z: 0,
+      duration: 0.95,
+      ease: "elastic.out(1, 0.48)",
+      overwrite: true,
+    });
+  };
+
+  gsap.timeline({
+    defaults: { ease: "none" },
+    scrollTrigger: {
+      trigger: horizontalSection,
+      start: "top top",
+      end: () => `+=${Math.max(1, horizontalWrapper.scrollWidth - window.innerWidth)}`,
+      pin: true,
+      scrub: 1,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const velocity = self.getVelocity();
+        const skew = gsap.utils.clamp(-9, 9, velocity / -420);
+        const rotation = gsap.utils.clamp(-7, 7, velocity / 560);
+        const depth = gsap.utils.clamp(0, 90, Math.abs(velocity) / 34);
+
+        horizontalReturnDelay?.kill();
+
+        panelMomentumControls.forEach((control, index) => {
+          const phase = index % 2 === 0 ? 1 : -1;
+          control.skewX(skew * (1 + index * 0.025));
+          control.rotationY(rotation * phase);
+          control.z(depth * phase * 0.28);
+        });
+
+        horizontalReturnDelay = gsap.delayedCall(0.12, settleHorizontalPanels);
+      },
+      onLeave: settleHorizontalPanels,
+      onLeaveBack: settleHorizontalPanels,
+    },
+  }).to(horizontalWrapper, {
+    x: () => -(horizontalWrapper.scrollWidth - window.innerWidth),
+  });
+}
+
 const metricsSection = document.querySelector("#metrics-section");
 
 if (metricsSection) {
@@ -735,7 +802,9 @@ if (metricsSection) {
 
 if (soundEngine) {
   gsap.utils
-    .toArray("#hero, #kinetic-text-section, #reveal-section, #bento-section, #metrics-section")
+    .toArray(
+      "#hero, #kinetic-text-section, #reveal-section, #bento-section, #horizontal-scroll-section, #metrics-section",
+    )
     .forEach((section) => {
       ScrollTrigger.create({
         trigger: section,

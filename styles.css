@@ -855,6 +855,173 @@ a:focus-visible {
   min-height: clamp(12rem, 16vw, 17rem);
 }
 
+.horizontal-scroll-section {
+  position: relative;
+  z-index: 1;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 16% 22%, rgba(198, 161, 91, 0.14), transparent 30rem),
+    linear-gradient(180deg, #050505 0%, #090807 48%, #030303 100%);
+}
+
+.horizontal-scroll-section::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(90deg, rgba(247, 241, 232, 0.05), transparent 18%, transparent 82%, rgba(198, 161, 91, 0.08)),
+    linear-gradient(rgba(247, 241, 232, 0.045) 1px, transparent 1px);
+  background-size: auto, 100% 4.75rem;
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.86), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.86));
+}
+
+.horizontal-scroll-section__header {
+  position: absolute;
+  top: clamp(2rem, 5vw, 4rem);
+  left: var(--page-gutter);
+  z-index: 3;
+  display: grid;
+  gap: 0.85rem;
+  max-width: min(36rem, calc(100vw - var(--page-gutter) * 2));
+  pointer-events: none;
+}
+
+.horizontal-scroll-section__header h2 {
+  max-width: 9ch;
+  font-size: clamp(2.75rem, 6.5vw, 6.75rem);
+}
+
+.horizontal-viewport {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow: hidden;
+  perspective: 1400px;
+}
+
+.horizontal-wrapper {
+  display: flex;
+  width: 500vw;
+  height: 100%;
+  align-items: center;
+  gap: 2vw;
+  padding: clamp(8rem, 13vw, 12rem) 6vw clamp(2rem, 5vw, 4rem);
+  will-change: transform;
+}
+
+.horizontal-panel {
+  position: relative;
+  display: flex;
+  flex: 0 0 78vw;
+  height: min(64vh, 42rem);
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: clamp(1.35rem, 3vw, 2.5rem);
+  border: 1px solid rgba(247, 241, 232, 0.16);
+  border-radius: clamp(1.5rem, 2.8vw, 3rem);
+  background:
+    radial-gradient(circle at 18% 16%, rgba(247, 241, 232, 0.2), transparent 16rem),
+    linear-gradient(135deg, rgba(198, 161, 91, 0.24), rgba(247, 241, 232, 0.055) 48%, rgba(3, 3, 3, 0.88)),
+    #11100c;
+  box-shadow:
+    0 2rem 6rem rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.horizontal-panel::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(120deg, transparent 0 46%, rgba(247, 241, 232, 0.12) 46% 46.28%, transparent 46.28%),
+    radial-gradient(circle at 78% 72%, rgba(198, 161, 91, 0.25), transparent 24rem);
+  opacity: 0.8;
+}
+
+.horizontal-panel::after {
+  position: absolute;
+  right: -12%;
+  bottom: -20%;
+  width: min(34rem, 44vw);
+  aspect-ratio: 1;
+  content: "";
+  border: 1px solid rgba(247, 241, 232, 0.18);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(247, 241, 232, 0.16), transparent 62%);
+}
+
+.horizontal-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.horizontal-panel__index {
+  color: rgba(247, 241, 232, 0.62);
+  font-size: clamp(0.78rem, 1vw, 0.96rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+}
+
+.horizontal-panel h3 {
+  max-width: 11ch;
+  color: var(--color-ink);
+  font-size: clamp(2.8rem, 7vw, 8rem);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.075em;
+}
+
+.horizontal-panel p:not(.horizontal-panel__index) {
+  max-width: 32rem;
+  margin-top: clamp(1rem, 2vw, 1.35rem);
+  color: rgba(247, 241, 232, 0.7);
+}
+
+.horizontal-panel--library {
+  background:
+    radial-gradient(circle at 24% 24%, rgba(247, 241, 232, 0.2), transparent 16rem),
+    linear-gradient(135deg, rgba(118, 95, 56, 0.34), rgba(13, 13, 12, 0.9)),
+    #0c0b09;
+}
+
+.horizontal-panel--lab {
+  background:
+    radial-gradient(circle at 76% 20%, rgba(247, 241, 232, 0.16), transparent 18rem),
+    linear-gradient(135deg, rgba(37, 49, 54, 0.76), rgba(8, 8, 8, 0.92)),
+    #0a0d0e;
+}
+
+.horizontal-panel--arts {
+  background:
+    radial-gradient(circle at 18% 76%, rgba(198, 161, 91, 0.28), transparent 20rem),
+    linear-gradient(135deg, rgba(47, 23, 18, 0.78), rgba(8, 8, 8, 0.92)),
+    #120907;
+}
+
+.horizontal-panel--sports {
+  background:
+    radial-gradient(circle at 70% 28%, rgba(247, 241, 232, 0.14), transparent 18rem),
+    linear-gradient(135deg, rgba(21, 45, 31, 0.78), rgba(8, 8, 8, 0.92)),
+    #07100b;
+}
+
+.horizontal-panel--garden {
+  background:
+    radial-gradient(circle at 22% 22%, rgba(198, 161, 91, 0.24), transparent 18rem),
+    linear-gradient(135deg, rgba(49, 43, 25, 0.78), rgba(8, 8, 8, 0.94)),
+    #0d0c08;
+}
+
 .metrics-section {
   position: relative;
   z-index: 1;
@@ -1056,6 +1223,21 @@ p {
     grid-column: auto;
     grid-row: auto;
     min-height: 16rem;
+  }
+
+  .horizontal-scroll-section__header {
+    top: 4rem;
+  }
+
+  .horizontal-wrapper {
+    width: 500vw;
+    gap: 4vw;
+    padding-inline: 8vw;
+  }
+
+  .horizontal-panel {
+    flex-basis: 84vw;
+    height: 58vh;
   }
 
   .metrics-section {
