@@ -197,6 +197,122 @@ a {
   text-transform: uppercase;
 }
 
+.reveal-section {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(198, 161, 91, 0.12), transparent 28rem),
+    linear-gradient(135deg, #060606 0%, #0c0a07 48%, #15110a 100%);
+}
+
+.reveal-section::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(120deg, transparent 0 42%, rgba(247, 241, 232, 0.08) 42% 42.35%, transparent 42.35%),
+    linear-gradient(60deg, transparent 0 58%, rgba(198, 161, 91, 0.12) 58% 58.35%, transparent 58.35%);
+  opacity: 0.72;
+}
+
+.reveal-window {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  clip-path: inset(42% 42% 42% 42%);
+  background: #17120a;
+  will-change: clip-path;
+}
+
+.reveal-window::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  content: "";
+  background:
+    linear-gradient(90deg, rgba(247, 241, 232, 0.14), transparent 18%, transparent 82%, rgba(247, 241, 232, 0.14)),
+    linear-gradient(180deg, rgba(247, 241, 232, 0.12), transparent 22%, transparent 76%, rgba(0, 0, 0, 0.3));
+  mix-blend-mode: soft-light;
+}
+
+.reveal-visual {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 24% 30%, rgba(247, 241, 232, 0.26), transparent 13rem),
+    radial-gradient(circle at 76% 66%, rgba(198, 161, 91, 0.3), transparent 18rem),
+    conic-gradient(from 125deg at 50% 50%, #100b06, #2a2114, #6f5327, #181008, #100b06);
+  transform: scale(1.12);
+  transform-origin: center;
+  will-change: transform;
+}
+
+.reveal-visual::before {
+  position: absolute;
+  inset: 8%;
+  content: "";
+  border: 1px solid rgba(247, 241, 232, 0.18);
+  background:
+    linear-gradient(rgba(247, 241, 232, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(247, 241, 232, 0.08) 1px, transparent 1px);
+  background-size: clamp(2rem, 5vw, 5rem) clamp(2rem, 5vw, 5rem);
+}
+
+.reveal-visual__orb,
+.reveal-visual__line {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.reveal-visual__orb {
+  border: 1px solid rgba(247, 241, 232, 0.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(247, 241, 232, 0.22), rgba(198, 161, 91, 0.08) 42%, transparent 70%);
+  filter: blur(0.2px);
+}
+
+.reveal-visual__orb--one {
+  top: 14%;
+  left: 10%;
+  width: clamp(10rem, 24vw, 26rem);
+  aspect-ratio: 1;
+}
+
+.reveal-visual__orb--two {
+  right: 8%;
+  bottom: 10%;
+  width: clamp(14rem, 32vw, 34rem);
+  aspect-ratio: 1;
+}
+
+.reveal-visual__line {
+  top: 50%;
+  left: 50%;
+  width: 140vmax;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(247, 241, 232, 0.48), transparent);
+  transform-origin: center;
+}
+
+.reveal-visual__line--one {
+  transform: translate(-50%, -50%) rotate(28deg);
+}
+
+.reveal-visual__line--two {
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+
 .section {
   position: relative;
   z-index: 1;

@@ -59,6 +59,44 @@ if (hero) {
     .to(heroAtmosphere, { opacity: 0.08, duration: 0.9 }, 0.1);
 }
 
+const revealSection = document.querySelector("#reveal-section");
+
+if (revealSection) {
+  const revealWindow = revealSection.querySelector(".reveal-window");
+  const revealVisual = revealSection.querySelector(".reveal-visual");
+  const revealOrbs = revealSection.querySelectorAll(".reveal-visual__orb");
+
+  gsap.set(revealWindow, {
+    clipPath: "inset(42% 42% 42% 42%)",
+    willChange: "clip-path",
+  });
+  gsap.set(revealVisual, { scale: 1.12, willChange: "transform" });
+
+  gsap.timeline({
+    defaults: { ease: "none" },
+    scrollTrigger: {
+      trigger: revealSection,
+      start: "top top",
+      end: "+=140%",
+      scrub: true,
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true,
+    },
+  })
+    .to(
+      revealWindow,
+      {
+        clipPath: "inset(0% 0% 0% 0%)",
+        duration: 1,
+      },
+      0,
+    )
+    .to(revealVisual, { scale: 1, duration: 1 }, 0)
+    .to(revealOrbs, { scale: 1.08, opacity: 0.86, stagger: 0.08, duration: 1 }, 0);
+}
+
+
 window.addEventListener("load", () => {
   ScrollTrigger.refresh();
 });
