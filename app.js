@@ -17,6 +17,34 @@ gsap.ticker.add((time) => {
 
 gsap.ticker.lagSmoothing(0);
 
+const cursorDot = document.querySelector(".cursor-dot");
+const canUseCustomCursor = window.matchMedia(
+  "(pointer: fine) and (prefers-reduced-motion: no-preference)",
+).matches;
+
+if (cursorDot && canUseCustomCursor) {
+  document.documentElement.classList.add("has-custom-cursor");
+
+  gsap.set(cursorDot, { xPercent: -50, yPercent: -50 });
+
+  const cursorX = gsap.quickTo(cursorDot, "x", { duration: 0.28, ease: "power3.out" });
+  const cursorY = gsap.quickTo(cursorDot, "y", { duration: 0.28, ease: "power3.out" });
+  const activateCursor = () => cursorDot.classList.add("is-active");
+  const deactivateCursor = () => cursorDot.classList.remove("is-active", "is-hovering");
+
+  window.addEventListener("mousemove", (event) => {
+    activateCursor();
+    cursorX(event.clientX);
+    cursorY(event.clientY);
+  });
+  window.addEventListener("mouseleave", deactivateCursor);
+
+  gsap.utils.toArray("a, button, .bento-card, [data-cursor='magnetic']").forEach((target) => {
+    target.addEventListener("mouseenter", () => cursorDot.classList.add("is-hovering"));
+    target.addEventListener("mouseleave", () => cursorDot.classList.remove("is-hovering"));
+  });
+}
+
 const hero = document.querySelector("#hero");
 
 if (hero) {
