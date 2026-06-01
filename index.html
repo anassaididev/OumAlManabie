@@ -163,6 +163,21 @@
       </section>
     </main>
 
+    <button
+      id="audio-toggle"
+      class="audio-toggle is-audio-enabled"
+      type="button"
+      aria-label="Mute interface sound"
+      aria-pressed="true"
+    >
+      <span class="audio-toggle__label">Sound</span>
+      <svg class="audio-toggle__icon" viewBox="0 0 64 24" aria-hidden="true" focusable="false">
+        <path class="audio-toggle__wave audio-toggle__wave--one" d="M4 12 C10 4 18 4 24 12 S38 20 44 12 S54 4 60 12" />
+        <path class="audio-toggle__wave audio-toggle__wave--two" d="M4 12 C12 8 16 8 24 12 S36 16 44 12 S54 8 60 12" />
+        <path class="audio-toggle__wave audio-toggle__wave--three" d="M4 12 C12 11 16 11 24 12 S36 13 44 12 S54 11 60 12" />
+      </svg>
+    </button>
+
     <div class="cursor-dot" aria-hidden="true"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>

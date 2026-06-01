@@ -165,6 +165,124 @@ a:focus-visible {
   }
 }
 
+.audio-toggle {
+  position: fixed;
+  right: clamp(1rem, 2.2vw, 2rem);
+  bottom: clamp(1rem, 2.2vw, 2rem);
+  z-index: 9300;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 8.5rem;
+  padding: 0.78rem 0.9rem 0.78rem 1rem;
+  border: 1px solid rgba(247, 241, 232, 0.16);
+  border-radius: 999px;
+  color: var(--color-ink);
+  background: rgba(8, 8, 8, 0.58);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  cursor: pointer;
+  transition:
+    border-color 260ms ease,
+    background-color 260ms ease,
+    color 260ms ease,
+    opacity 260ms ease,
+    transform 260ms ease;
+  will-change: transform, opacity;
+}
+
+.is-loading .audio-toggle {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 1rem, 0);
+}
+
+.audio-toggle:hover,
+.audio-toggle:focus-visible {
+  border-color: rgba(198, 161, 91, 0.52);
+  background: rgba(18, 15, 10, 0.72);
+  transform: translate3d(0, -0.12rem, 0);
+}
+
+.audio-toggle:focus-visible {
+  outline: 1px solid var(--color-gold);
+  outline-offset: 0.35rem;
+}
+
+.audio-toggle__label {
+  color: currentColor;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.audio-toggle__icon {
+  width: 3.6rem;
+  height: 1.35rem;
+  color: var(--color-gold);
+  overflow: visible;
+}
+
+.audio-toggle__wave {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.4;
+  opacity: 0.34;
+  transform-origin: center;
+  transition:
+    opacity 260ms ease,
+    transform 260ms ease,
+    stroke-dashoffset 420ms ease;
+}
+
+.audio-toggle__wave--one {
+  stroke-dasharray: 72;
+  animation: audio-wave-drift 2.8s ease-in-out infinite;
+}
+
+.audio-toggle__wave--two {
+  stroke-dasharray: 62;
+  animation: audio-wave-drift 2.2s ease-in-out infinite reverse;
+}
+
+.audio-toggle__wave--three {
+  stroke-dasharray: 48;
+}
+
+.audio-toggle.is-audio-enabled .audio-toggle__wave {
+  opacity: 0.9;
+}
+
+.audio-toggle:not(.is-audio-enabled) {
+  color: rgba(247, 241, 232, 0.46);
+}
+
+.audio-toggle:not(.is-audio-enabled) .audio-toggle__icon {
+  color: rgba(247, 241, 232, 0.34);
+}
+
+.audio-toggle:not(.is-audio-enabled) .audio-toggle__wave {
+  opacity: 0.32;
+  animation-play-state: paused;
+  transform: scaleY(0.22);
+}
+
+@keyframes audio-wave-drift {
+  0%,
+  100% {
+    stroke-dashoffset: 0;
+    transform: scaleY(0.72);
+  }
+
+  50% {
+    stroke-dashoffset: -18;
+    transform: scaleY(1.08);
+  }
+}
+
 .is-loading {
   overflow: hidden;
 }

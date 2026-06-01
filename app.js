@@ -282,6 +282,203 @@ if (cursorDot && canUseCustomCursor) {
   });
 }
 
+const createSoundEngine = () => {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextConstructor) {
+    return null;
+  }
+
+  let audioContext;
+  let masterGain;
+  let isMuted = false;
+  let lastHoverSound = 0;
+  let lastWhooshSound = 0;
+
+  const ensureContext = async () => {
+    if (!audioContext) {
+      audioContext = new AudioContextConstructor();
+      masterGain = audioContext.createGain();
+      masterGain.gain.value = isMuted ? 0 : 0.26;
+      masterGain.connect(audioContext.destination);
+    }
+
+    if (audioContext.state === "suspended") {
+      await audioContext.resume().catch(() => {});
+    }
+
+    return audioContext.state === "running";
+  };
+
+  const setMuted = (muted) => {
+    isMuted = muted;
+
+    if (masterGain && audioContext) {
+      const now = audioContext.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+
+      if (isMuted) {
+        masterGain.gain.setValueAtTime(0, now);
+      } else {
+        masterGain.gain.setTargetAtTime(0.26, now, 0.018);
+      }
+    }
+  };
+
+  const playHoverTone = async () => {
+    if (isMuted || !(await ensureContext())) {
+      return;
+    }
+
+    const now = audioContext.currentTime;
+
+    if (now - lastHoverSound < 0.045) {
+      return;
+    }
+
+    lastHoverSound = now;
+
+    const toneGain = audioContext.createGain();
+    const bodyOscillator = audioContext.createOscillator();
+    const glassOscillator = audioContext.createOscillator();
+    const filter = audioContext.createBiquadFilter();
+    const duration = 0.078;
+
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(520, now);
+    filter.Q.setValueAtTime(2.1, now);
+    toneGain.gain.setValueAtTime(0.0001, now);
+    toneGain.gain.exponentialRampToValueAtTime(0.042, now + 0.012);
+    toneGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    bodyOscillator.type = "sine";
+    bodyOscillator.frequency.setValueAtTime(164, now);
+    bodyOscillator.frequency.exponentialRampToValueAtTime(128, now + duration);
+    glassOscillator.type = "triangle";
+    glassOscillator.frequency.setValueAtTime(732, now);
+    glassOscillator.frequency.exponentialRampToValueAtTime(684, now + duration);
+
+    bodyOscillator.connect(filter);
+    glassOscillator.connect(filter);
+    filter.connect(toneGain);
+    toneGain.connect(masterGain);
+    bodyOscillator.start(now);
+    glassOscillator.start(now);
+    bodyOscillator.stop(now + duration);
+    glassOscillator.stop(now + duration);
+  };
+
+  const playSectionWhoosh = async () => {
+    if (isMuted || !(await ensureContext())) {
+      return;
+    }
+
+    const now = audioContext.currentTime;
+
+    if (now - lastWhooshSound < 0.55) {
+      return;
+    }
+
+    lastWhooshSound = now;
+
+    const duration = 0.58;
+    const sampleRate = audioContext.sampleRate;
+    const buffer = audioContext.createBuffer(1, Math.floor(sampleRate * duration), sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let index = 0; index < data.length; index += 1) {
+      const envelope = Math.sin((index / data.length) * Math.PI);
+      data[index] = (Math.random() * 2 - 1) * envelope;
+    }
+
+    const noise = audioContext.createBufferSource();
+    const filter = audioContext.createBiquadFilter();
+    const hum = audioContext.createOscillator();
+    const noiseGain = audioContext.createGain();
+    const humGain = audioContext.createGain();
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.exponentialRampToValueAtTime(960, now + duration * 0.58);
+    filter.Q.setValueAtTime(0.72, now);
+
+    noise.buffer = buffer;
+    noiseGain.gain.setValueAtTime(0.0001, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.052, now + 0.16);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    hum.type = "sine";
+    hum.frequency.setValueAtTime(52, now);
+    hum.frequency.exponentialRampToValueAtTime(78, now + duration);
+    humGain.gain.setValueAtTime(0.0001, now);
+    humGain.gain.exponentialRampToValueAtTime(0.032, now + 0.2);
+    humGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    hum.connect(humGain);
+    noiseGain.connect(masterGain);
+    humGain.connect(masterGain);
+    noise.start(now);
+    hum.start(now);
+    noise.stop(now + duration);
+    hum.stop(now + duration);
+  };
+
+  return {
+    ensureContext,
+    setMuted,
+    playHoverTone,
+    playSectionWhoosh,
+    get muted() {
+      return isMuted;
+    },
+  };
+};
+
+const audioToggle = document.querySelector("#audio-toggle");
+const soundEngine = createSoundEngine();
+
+if (audioToggle && soundEngine) {
+  const audioToggleLabel = audioToggle.querySelector(".audio-toggle__label");
+
+  const syncAudioToggle = () => {
+    const isEnabled = !soundEngine.muted;
+    audioToggle.classList.toggle("is-audio-enabled", isEnabled);
+    audioToggle.setAttribute("aria-pressed", isEnabled.toString());
+    audioToggle.setAttribute("aria-label", isEnabled ? "Mute interface sound" : "Enable interface sound");
+
+    if (audioToggleLabel) {
+      audioToggleLabel.textContent = isEnabled ? "Sound" : "Muted";
+    }
+  };
+
+  const unlockAudio = () => {
+    if (!soundEngine.muted) {
+      soundEngine.ensureContext();
+    }
+  };
+
+  window.addEventListener("pointerdown", unlockAudio, { once: true });
+  window.addEventListener("keydown", unlockAudio, { once: true });
+
+  audioToggle.addEventListener("click", async () => {
+    soundEngine.setMuted(!soundEngine.muted);
+    syncAudioToggle();
+
+    if (!soundEngine.muted) {
+      await soundEngine.ensureContext();
+      soundEngine.playHoverTone();
+    }
+  });
+
+  gsap.utils.toArray("a, button, .bento-card, [data-cursor='magnetic']").forEach((target) => {
+    target.addEventListener("pointerenter", () => soundEngine.playHoverTone());
+  });
+
+  syncAudioToggle();
+}
+
 const hero = document.querySelector("#hero");
 
 if (hero) {
@@ -535,6 +732,28 @@ if (metricsSection) {
   );
 }
 
+
+if (soundEngine) {
+  gsap.utils
+    .toArray("#hero, #kinetic-text-section, #reveal-section, #bento-section, #metrics-section")
+    .forEach((section) => {
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top 55%",
+        end: "bottom 45%",
+        onEnter: () => {
+          if (!document.body.classList.contains("is-loading")) {
+            soundEngine.playSectionWhoosh();
+          }
+        },
+        onEnterBack: () => {
+          if (!document.body.classList.contains("is-loading")) {
+            soundEngine.playSectionWhoosh();
+          }
+        },
+      });
+    });
+}
 
 window.addEventListener("load", () => {
   ScrollTrigger.refresh();
