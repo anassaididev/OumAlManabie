@@ -97,6 +97,52 @@ if (revealSection) {
 }
 
 
+const bentoSection = document.querySelector("#bento-section");
+
+if (bentoSection) {
+  const bentoCards = gsap.utils.toArray(".bento-card", bentoSection);
+  const leftCards = gsap.utils.toArray(".bento-card--left", bentoSection);
+  const rightCards = gsap.utils.toArray(".bento-card--right", bentoSection);
+  const centerCards = gsap.utils.toArray(".bento-card--center", bentoSection);
+
+  gsap.set(bentoCards, { autoAlpha: 0, scale: 0.96, willChange: "transform, opacity" });
+
+  gsap.timeline({
+    defaults: { ease: "none" },
+    scrollTrigger: {
+      trigger: bentoSection,
+      start: "top 82%",
+      end: "bottom top",
+      scrub: 1,
+      invalidateOnRefresh: true,
+    },
+  })
+    .to(
+      bentoCards,
+      {
+        autoAlpha: 1,
+        scale: 1,
+        stagger: { each: 0.08, from: "start" },
+        duration: 0.28,
+      },
+      0,
+    )
+    .fromTo(
+      leftCards,
+      { y: 115 },
+      { y: -135, stagger: { each: 0.08, from: "start" }, duration: 1 },
+      0,
+    )
+    .fromTo(
+      rightCards,
+      { y: 58 },
+      { y: -72, stagger: { each: 0.08, from: "end" }, duration: 1 },
+      0,
+    )
+    .fromTo(centerCards, { y: 36 }, { y: -46, duration: 1 }, 0);
+}
+
+
 window.addEventListener("load", () => {
   ScrollTrigger.refresh();
 });
