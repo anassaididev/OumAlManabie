@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Oum Al Manabie - a premium scroll-animated school website experience."
+    />
+    <title>Oum Al Manabie | Excellence in Motion</title>
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,slnt,wdth,wght@8..144,-10..0,25..151,100..1000&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="is-loading">
+    <div id="loader" class="loader" aria-live="polite" aria-label="Loading Oum Al Manabie experience">
+      <div class="loader__emblem" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <p class="loader__label">Opening the gates</p>
+      <p class="loader__progress"><span id="loader-percentage">00</span><span>%</span></p>
+    </div>
+
+    <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+    <main class="site-shell" data-scroll-container>
+      <header id="hero" class="hero">
+        <div class="hero__atmosphere" aria-hidden="true"></div>
+        <div class="hero__content">
+          <p class="hero__kicker">Oum Al Manabie</p>
+          <h1 class="hero__title">OUM AL MANABIE</h1>
+          <p class="hero__subtitle">Nurturing Excellence, Shaping Tomorrow</p>
+        </div>
+      </header>
+
+      <section id="kinetic-text-section" class="kinetic-text-section" aria-labelledby="kinetic-title">
+        <div class="kinetic-text-section__inner">
+          <p class="eyebrow">Kinetic Vision</p>
+          <h2 id="kinetic-title" class="kinetic-text" aria-label="THE FUTURE OF EDUCATION">
+            <span class="char" aria-hidden="true">T</span><span class="char" aria-hidden="true">H</span><span class="char" aria-hidden="true">E</span><span class="char char--space" aria-hidden="true">&nbsp;</span><span class="char" aria-hidden="true">F</span><span class="char" aria-hidden="true">U</span><span class="char" aria-hidden="true">T</span><span class="char" aria-hidden="true">U</span><span class="char" aria-hidden="true">R</span><span class="char" aria-hidden="true">E</span><span class="char char--space" aria-hidden="true">&nbsp;</span><span class="char" aria-hidden="true">O</span><span class="char" aria-hidden="true">F</span><span class="char char--space" aria-hidden="true">&nbsp;</span><span class="char" aria-hidden="true">E</span><span class="char" aria-hidden="true">D</span><span class="char" aria-hidden="true">U</span><span class="char" aria-hidden="true">C</span><span class="char" aria-hidden="true">A</span><span class="char" aria-hidden="true">T</span><span class="char" aria-hidden="true">I</span><span class="char" aria-hidden="true">O</span><span class="char" aria-hidden="true">N</span>
+          </h2>
+        </div>
+      </section>
+
+      <section id="reveal-section" class="reveal-section" aria-label="Window reveal visual section">
+        <div class="reveal-window">
+          <div class="reveal-visual" aria-hidden="true">
+            <span class="reveal-visual__orb reveal-visual__orb--one"></span>
+            <span class="reveal-visual__orb reveal-visual__orb--two"></span>
+            <span class="reveal-visual__line reveal-visual__line--one"></span>
+            <span class="reveal-visual__line reveal-visual__line--two"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="bento-section" class="bento-section" aria-labelledby="bento-title">
+        <div class="bento-section__header">
+          <p class="eyebrow">School Highlights</p>
+          <h2 id="bento-title">Designed for every kind of excellence.</h2>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card magnetic-target bento-card--feature bento-card--left">
+            <p class="bento-card__index">01</p>
+            <h3>Academic Excellence</h3>
+            <p>
+              A rigorous learning culture shaped by curiosity, mentorship, and
+              measurable progress.
+            </p>
+          </article>
+
+          <article class="bento-card magnetic-target bento-card--tall bento-card--right">
+            <p class="bento-card__index">02</p>
+            <h3>Innovative Tech Labs</h3>
+            <p>
+              Future-ready spaces for robotics, coding, digital design, and
+              experimental thinking.
+            </p>
+          </article>
+
+          <article class="bento-card magnetic-target bento-card--wide bento-card--right">
+            <p class="bento-card__index">03</p>
+            <h3>Creative Arts</h3>
+            <p>
+              Music, visual expression, performance, and storytelling are woven
+              into the student journey.
+            </p>
+          </article>
+
+          <article class="bento-card magnetic-target bento-card--compact bento-card--left">
+            <p class="bento-card__index">04</p>
+            <h3>Athletics</h3>
+            <p>
+              Movement, discipline, and teamwork support confident minds and
+              healthy ambition.
+            </p>
+          </article>
+
+          <article class="bento-card magnetic-target bento-card--center">
+            <p class="bento-card__index">05</p>
+            <h3>Global Citizenship</h3>
+            <p>
+              Students grow with language, empathy, leadership, and a wider view
+              of tomorrow.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        id="horizontal-scroll-section"
+        class="horizontal-scroll-section"
+        aria-labelledby="horizontal-gallery-title"
+      >
+        <div class="horizontal-scroll-section__header">
+          <p class="eyebrow">Campus Portfolio</p>
+          <h2 id="horizontal-gallery-title">Facilities designed as destinations.</h2>
+        </div>
+
+        <div class="horizontal-viewport">
+          <div class="horizontal-wrapper">
+            <article class="horizontal-panel magnetic-target horizontal-panel--atrium" data-cursor="magnetic">
+              <p class="horizontal-panel__index">01</p>
+              <div>
+                <h3>Grand Learning Atrium</h3>
+                <p>Sunlit gathering space for assemblies, exhibitions, and community rituals.</p>
+              </div>
+            </article>
+
+            <article class="horizontal-panel magnetic-target horizontal-panel--library" data-cursor="magnetic">
+              <p class="horizontal-panel__index">02</p>
+              <div>
+                <h3>Silent Knowledge Library</h3>
+                <p>Layered reading lounges and research rooms built for focused discovery.</p>
+              </div>
+            </article>
+
+            <article class="horizontal-panel magnetic-target horizontal-panel--lab" data-cursor="magnetic">
+              <p class="horizontal-panel__index">03</p>
+              <div>
+                <h3>Future Tech Studio</h3>
+                <p>Advanced labs for robotics, digital fabrication, and immersive media.</p>
+              </div>
+            </article>
+
+            <article class="horizontal-panel magnetic-target horizontal-panel--arts" data-cursor="magnetic">
+              <p class="horizontal-panel__index">04</p>
+              <div>
+                <h3>Performing Arts Hall</h3>
+                <p>A cinematic stage environment for expression, sound, and movement.</p>
+              </div>
+            </article>
+
+            <article class="horizontal-panel magnetic-target horizontal-panel--sports" data-cursor="magnetic">
+              <p class="horizontal-panel__index">05</p>
+              <div>
+                <h3>Elite Athletics Court</h3>
+                <p>Precision-built training grounds for strength, strategy, and teamwork.</p>
+              </div>
+            </article>
+
+            <article class="horizontal-panel magnetic-target horizontal-panel--garden" data-cursor="magnetic">
+              <p class="horizontal-panel__index">06</p>
+              <div>
+                <h3>Reflection Garden</h3>
+                <p>A quiet outdoor sanctuary where students reset, gather, and breathe.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="metrics-section" class="metrics-section" aria-labelledby="metrics-title">
+        <div class="metrics-section__intro">
+          <p class="eyebrow">By the Numbers</p>
+          <h2 id="metrics-title">Measured impact, human scale.</h2>
+        </div>
+
+        <div class="metrics-list">
+          <article class="metric-item">
+            <p class="metric-item__value">
+              <span class="metric-item__number" data-target="100">0</span><span>%</span>
+            </p>
+            <p class="metric-item__label" data-slide="left">Success Rate</p>
+          </article>
+
+          <article class="metric-item">
+            <p class="metric-item__value">
+              <span class="metric-item__number" data-target="25">0</span><span>+</span>
+            </p>
+            <p class="metric-item__label" data-slide="right">Academic Programs</p>
+          </article>
+
+          <article class="metric-item">
+            <p class="metric-item__value">
+              <span class="metric-item__number" data-target="1500">0</span><span>+</span>
+            </p>
+            <p class="metric-item__label" data-slide="left">Brilliant Minds</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section section--split section--intro">
+        <p class="section__index">03</p>
+        <div>
+          <p class="eyebrow">Foundation</p>
+          <h2>Prepared for expressive motion.</h2>
+          <p>
+            GSAP, ScrollTrigger, and Lenis are connected so future animation
+            sequences can respond precisely to smooth inertial scrolling.
+          </p>
+        </div>
+      </section>
+
+      <section class="section section--center">
+        <p class="eyebrow">Coming next</p>
+        <h2>Luxury interactions, crafted layer by layer.</h2>
+      </section>
+    </main>
+
+    <button
+      id="audio-toggle"
+      class="audio-toggle magnetic-target is-audio-enabled"
+      type="button"
+      aria-label="Mute interface sound"
+      aria-pressed="true"
+    >
+      <span class="audio-toggle__label">Sound</span>
+      <svg class="audio-toggle__icon" viewBox="0 0 64 24" aria-hidden="true" focusable="false">
+        <path class="audio-toggle__wave audio-toggle__wave--one" d="M4 12 C10 4 18 4 24 12 S38 20 44 12 S54 4 60 12" />
+        <path class="audio-toggle__wave audio-toggle__wave--two" d="M4 12 C12 8 16 8 24 12 S36 16 44 12 S54 8 60 12" />
+        <path class="audio-toggle__wave audio-toggle__wave--three" d="M4 12 C12 11 16 11 24 12 S36 13 44 12 S54 11 60 12" />
+      </svg>
+    </button>
+
+    <div id="route-transition" class="route-transition" aria-hidden="true">
+      <span class="route-transition__line"></span>
+    </div>
+
+    <div class="cursor-dot" aria-hidden="true"></div>
+
+    <script src="https://unpkg.com/three@0.166.1/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
