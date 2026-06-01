@@ -143,6 +143,60 @@ if (bentoSection) {
 }
 
 
+const metricsSection = document.querySelector("#metrics-section");
+
+if (metricsSection) {
+  const metricNumbers = gsap.utils.toArray(".metric-item__number", metricsSection);
+  const metricLabels = gsap.utils.toArray(".metric-item__label", metricsSection);
+
+  gsap.set(metricLabels, {
+    autoAlpha: 0,
+    x: (index, label) => (label.dataset.slide === "right" ? 72 : -72),
+  });
+
+  const metricsTimeline = gsap.timeline({
+    scrollTrigger: {
+      trigger: metricsSection,
+      start: "top 80%",
+      once: true,
+    },
+  });
+
+  metricNumbers.forEach((numberElement) => {
+    const counter = { value: 0 };
+    const targetValue = Number(numberElement.dataset.target);
+
+    metricsTimeline.to(
+      counter,
+      {
+        value: targetValue,
+        duration: 2,
+        ease: "power2.out",
+        onUpdate: () => {
+          numberElement.textContent = Math.round(counter.value).toString();
+        },
+        onComplete: () => {
+          numberElement.textContent = targetValue.toString();
+        },
+      },
+      0,
+    );
+  });
+
+  metricsTimeline.to(
+    metricLabels,
+    {
+      autoAlpha: 1,
+      x: 0,
+      duration: 0.9,
+      ease: "power2.out",
+      stagger: 0.12,
+    },
+    0.08,
+  );
+}
+
+
 window.addEventListener("load", () => {
   ScrollTrigger.refresh();
 });

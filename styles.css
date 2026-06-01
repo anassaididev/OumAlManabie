@@ -451,6 +451,98 @@ a {
   min-height: clamp(12rem, 16vw, 17rem);
 }
 
+.metrics-section {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: clamp(3rem, 8vw, 8rem);
+  align-items: center;
+  padding: clamp(6rem, 10vw, 10rem) var(--page-gutter);
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(198, 161, 91, 0.08), transparent 34%),
+    linear-gradient(180deg, #050505 0%, #090909 52%, #040404 100%);
+}
+
+.metrics-section::before,
+.metrics-section::after {
+  position: absolute;
+  left: var(--page-gutter);
+  right: var(--page-gutter);
+  height: 1px;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(247, 241, 232, 0.16), transparent);
+}
+
+.metrics-section::before {
+  top: clamp(2rem, 5vw, 4rem);
+}
+
+.metrics-section::after {
+  bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.metrics-section__intro {
+  display: grid;
+  gap: 1rem;
+  align-self: start;
+  padding-top: clamp(1rem, 5vw, 4rem);
+}
+
+.metrics-section__intro h2 {
+  max-width: 10ch;
+}
+
+.metrics-list {
+  display: grid;
+  gap: clamp(1rem, 2.4vw, 1.6rem);
+}
+
+.metric-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.42fr);
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: end;
+  padding-block: clamp(1.25rem, 3vw, 2.4rem);
+  border-bottom: 1px solid rgba(247, 241, 232, 0.12);
+}
+
+.metric-item:first-child {
+  border-top: 1px solid rgba(247, 241, 232, 0.12);
+}
+
+.metric-item__value {
+  max-width: none;
+  color: var(--color-ink);
+  font-size: clamp(4.75rem, 13vw, 13.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 0.78;
+  letter-spacing: -0.08em;
+}
+
+.metric-item__value span:last-child {
+  color: var(--color-gold);
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+  vertical-align: super;
+}
+
+.metric-item__label {
+  max-width: 12rem;
+  justify-self: end;
+  color: rgba(247, 241, 232, 0.72);
+  font-size: clamp(0.88rem, 1.2vw, 1.05rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.25;
+  text-align: right;
+  text-transform: uppercase;
+  will-change: transform, opacity;
+}
+
 .section {
   position: relative;
   z-index: 1;
@@ -546,6 +638,22 @@ p {
     grid-column: auto;
     grid-row: auto;
     min-height: 16rem;
+  }
+
+  .metrics-section {
+    min-height: 100vh;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+
+  .metric-item {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .metric-item__label {
+    justify-self: start;
+    text-align: left;
   }
 
   .section--split {
