@@ -21,6 +21,7 @@ const loader = document.querySelector("#loader");
 const loaderPercentage = document.querySelector("#loader-percentage");
 const webglCanvas = document.querySelector("#webgl-canvas");
 const siteShell = document.querySelector(".site-shell");
+const routeTransition = document.querySelector("#route-transition");
 
 if (document.body.classList.contains("is-loading")) {
   lenis.stop();
@@ -291,43 +292,59 @@ if (cursorDot && canUseCustomCursor) {
   }, { passive: true });
   window.addEventListener("mouseleave", deactivateCursor);
 
-  gsap.utils.toArray("a, button, .magnetic-target, [data-cursor='magnetic']").forEach((target) => {
-    target.addEventListener("mouseenter", () => cursorDot.classList.add("is-hovering"));
-    target.addEventListener("mouseleave", () => cursorDot.classList.remove("is-hovering"));
+  document.addEventListener("pointerover", (event) => {
+    if (event.target.closest("a, button, .magnetic-target, [data-cursor='magnetic']")) {
+      cursorDot.classList.add("is-hovering");
+    }
+  });
+  document.addEventListener("pointerout", (event) => {
+    const interactiveTarget = event.target.closest("a, button, .magnetic-target, [data-cursor='magnetic']");
+
+    if (interactiveTarget && !interactiveTarget.contains(event.relatedTarget)) {
+      cursorDot.classList.remove("is-hovering");
+    }
   });
 }
 
-const magneticTargets = gsap.utils.toArray(".magnetic-target");
+let magneticStates = [];
 
-if (canUseCustomCursor && magneticTargets.length) {
+const releaseMagneticTarget = (state) => {
+  if (!state.isActive) {
+    return;
+  }
+
+  state.isActive = false;
+  state.resetTween?.kill();
+  state.resetTween = gsap.to(state.target, {
+    "--magnetic-x": 0,
+    "--magnetic-y": 0,
+    "--magnetic-tilt-x": 0,
+    "--magnetic-scale": 1,
+    duration: 0.95,
+    ease: "elastic.out(1, 0.42)",
+    overwrite: true,
+  });
+};
+
+const refreshMagneticTargets = () => {
+  magneticStates.forEach(releaseMagneticTarget);
+  magneticStates = canUseCustomCursor
+    ? gsap.utils.toArray(".magnetic-target").map((target) => ({
+        target,
+        isActive: false,
+        resetTween: null,
+        x: gsap.quickTo(target, "--magnetic-x", { duration: 0.34, ease: "power3.out" }),
+        y: gsap.quickTo(target, "--magnetic-y", { duration: 0.34, ease: "power3.out" }),
+        tiltX: gsap.quickTo(target, "--magnetic-tilt-x", { duration: 0.34, ease: "power3.out" }),
+        scale: gsap.quickTo(target, "--magnetic-scale", { duration: 0.34, ease: "power3.out" }),
+      }))
+    : [];
+};
+
+if (canUseCustomCursor) {
   const magneticThreshold = 60;
-  const magneticStates = magneticTargets.map((target) => ({
-    target,
-    isActive: false,
-    resetTween: null,
-    x: gsap.quickTo(target, "--magnetic-x", { duration: 0.34, ease: "power3.out" }),
-    y: gsap.quickTo(target, "--magnetic-y", { duration: 0.34, ease: "power3.out" }),
-    tiltX: gsap.quickTo(target, "--magnetic-tilt-x", { duration: 0.34, ease: "power3.out" }),
-    scale: gsap.quickTo(target, "--magnetic-scale", { duration: 0.34, ease: "power3.out" }),
-  }));
 
-  const releaseMagneticTarget = (state) => {
-    if (!state.isActive) {
-      return;
-    }
-
-    state.isActive = false;
-    state.resetTween?.kill();
-    state.resetTween = gsap.to(state.target, {
-      "--magnetic-x": 0,
-      "--magnetic-y": 0,
-      "--magnetic-tilt-x": 0,
-      "--magnetic-scale": 1,
-      duration: 0.95,
-      ease: "elastic.out(1, 0.42)",
-      overwrite: true,
-    });
-  };
+  refreshMagneticTargets();
 
   gsap.ticker.add(() => {
     if (!pointerState.hasPointer || document.body.classList.contains("is-loading")) {
@@ -337,6 +354,10 @@ if (canUseCustomCursor && magneticTargets.length) {
     let hasMagneticLock = false;
 
     magneticStates.forEach((state) => {
+      if (!document.documentElement.contains(state.target)) {
+        return;
+      }
+
       const rect = state.target.getBoundingClientRect();
       const expandedLeft = rect.left - magneticThreshold;
       const expandedRight = rect.right + magneticThreshold;
@@ -574,8 +595,12 @@ if (audioToggle && soundEngine) {
     }
   });
 
-  gsap.utils.toArray("a, button, .magnetic-target, [data-cursor='magnetic']").forEach((target) => {
-    target.addEventListener("pointerenter", () => soundEngine.playHoverTone());
+  document.addEventListener("pointerover", (event) => {
+    const interactiveTarget = event.target.closest("a, button, .magnetic-target, [data-cursor='magnetic']");
+
+    if (interactiveTarget && !interactiveTarget.contains(event.relatedTarget)) {
+      soundEngine.playHoverTone();
+    }
   });
 
   syncAudioToggle();
@@ -925,6 +950,157 @@ if (soundEngine) {
       });
     });
 }
+
+const isInternalRouteLink = (link) => {
+  if (!link || link.target === "_blank" || link.hasAttribute("download")) {
+    return false;
+  }
+
+  const url = new URL(link.href, window.location.href);
+
+  if (url.origin !== window.location.origin) {
+    return false;
+  }
+
+  if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) {
+    return false;
+  }
+
+  return url.href !== window.location.href;
+};
+
+const fetchRouteShell = async (url, signal) => {
+  const response = await fetch(url.href, {
+    headers: {
+      "X-Requested-With": "spa-router",
+      Accept: "text/html",
+    },
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Route fetch failed: ${response.status}`);
+  }
+
+  const nextDocument = new DOMParser().parseFromString(await response.text(), "text/html");
+  const nextShell = nextDocument.querySelector(".site-shell");
+
+  if (!nextShell) {
+    throw new Error("Fetched route does not include a .site-shell content frame.");
+  }
+
+  return {
+    title: nextDocument.title,
+    shellHTML: nextShell.innerHTML,
+  };
+};
+
+let activeRouteController;
+let isRouteTransitioning = false;
+
+const resetScrollSystemsForRoute = () => {
+  ScrollTrigger.getAll().forEach((trigger) => trigger.kill(true));
+  ScrollTrigger.clearScrollMemory();
+  gsap.killTweensOf(siteShell.children);
+  lenis.scrollTo(0, { immediate: true });
+  window.scrollTo(0, 0);
+};
+
+const revealRouteTransition = () => {
+  if (!routeTransition) {
+    return Promise.resolve();
+  }
+
+  const routeLine = routeTransition.querySelector(".route-transition__line");
+
+  return gsap
+    .timeline({ defaults: { ease: "power3.inOut" } })
+    .set(routeTransition, { opacity: 1, clipPath: "inset(0 0 100% 0)", pointerEvents: "auto" })
+    .set(routeLine, { scaleX: 0 })
+    .to(routeTransition, { clipPath: "inset(0 0 0% 0)", duration: 0.72 })
+    .to(routeLine, { scaleX: 1, duration: 0.48 }, "<0.1")
+    .then();
+};
+
+const hideRouteTransition = () => {
+  if (!routeTransition) {
+    return Promise.resolve();
+  }
+
+  const routeLine = routeTransition.querySelector(".route-transition__line");
+
+  return gsap
+    .timeline({ defaults: { ease: "power3.out" } })
+    .to(siteShell, { autoAlpha: 1, y: 0, scale: 1, duration: 0.85 }, 0)
+    .to(routeLine, { scaleX: 0, duration: 0.42 }, 0)
+    .to(routeTransition, { clipPath: "inset(100% 0 0 0)", opacity: 0, duration: 0.82 }, 0.06)
+    .set(routeTransition, { clipPath: "inset(0 0 100% 0)", pointerEvents: "none" })
+    .then();
+};
+
+const navigateToRoute = async (url, { replace = false } = {}) => {
+  if (!siteShell || isRouteTransitioning) {
+    return;
+  }
+
+  isRouteTransitioning = true;
+  activeRouteController?.abort();
+  activeRouteController = new AbortController();
+
+  try {
+    lenis.stop();
+    await revealRouteTransition();
+
+    const nextRoute = await fetchRouteShell(url, activeRouteController.signal);
+    resetScrollSystemsForRoute();
+    siteShell.innerHTML = nextRoute.shellHTML;
+    document.title = nextRoute.title || document.title;
+
+    if (replace) {
+      window.history.replaceState({ path: url.href }, "", url.href);
+    } else {
+      window.history.pushState({ path: url.href }, "", url.href);
+    }
+
+    refreshMagneticTargets();
+    gsap.set(siteShell, { autoAlpha: 0, y: 56, scale: 0.992, willChange: "transform, opacity" });
+
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    ScrollTrigger.refresh(true);
+    await hideRouteTransition();
+    lenis.start();
+    ScrollTrigger.refresh(true);
+  } catch (error) {
+    console.warn(error);
+    await hideRouteTransition();
+    lenis.start();
+  } finally {
+    isRouteTransitioning = false;
+  }
+};
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+
+  if (
+    !link ||
+    event.defaultPrevented ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !isInternalRouteLink(link)
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  navigateToRoute(new URL(link.href, window.location.href));
+});
+
+window.addEventListener("popstate", () => {
+  navigateToRoute(new URL(window.location.href), { replace: true });
+});
 
 window.addEventListener("load", () => {
   ScrollTrigger.refresh();

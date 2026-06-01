@@ -189,6 +189,54 @@ a:focus-visible {
   }
 }
 
+.route-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(198, 161, 91, 0.16), transparent 24rem),
+    rgba(2, 2, 2, 0.62);
+  backdrop-filter: blur(40px) saturate(125%);
+  -webkit-backdrop-filter: blur(40px) saturate(125%);
+  clip-path: inset(0 0 100% 0);
+  will-change: clip-path, opacity, transform;
+}
+
+.route-transition::before,
+.route-transition::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.route-transition::before {
+  background: linear-gradient(180deg, rgba(247, 241, 232, 0.16), transparent 28%, rgba(198, 161, 91, 0.1));
+  mix-blend-mode: soft-light;
+}
+
+.route-transition::after {
+  background-image:
+    linear-gradient(rgba(247, 241, 232, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(247, 241, 232, 0.045) 1px, transparent 1px);
+  background-size: 3.5rem 3.5rem;
+  opacity: 0.32;
+}
+
+.route-transition__line {
+  position: absolute;
+  right: var(--page-gutter);
+  bottom: var(--page-gutter);
+  left: var(--page-gutter);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.72), transparent);
+  transform-origin: center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
 .audio-toggle {
   position: fixed;
   right: clamp(1rem, 2.2vw, 2rem);
