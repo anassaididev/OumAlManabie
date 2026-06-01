@@ -324,6 +324,80 @@ if (hero) {
     .to(heroAtmosphere, { opacity: 0.08, duration: 0.9 }, 0.1);
 }
 
+const kineticSection = document.querySelector("#kinetic-text-section");
+
+if (kineticSection) {
+  const kineticChars = gsap.utils.toArray(".char:not(.char--space)", kineticSection);
+  const baseKineticState = {
+    wght: 560,
+    wdth: 94,
+    slnt: 0,
+    track: -0.018,
+    y: 0,
+    scaleY: 1,
+  };
+  let kineticReturnTween;
+  let kineticReturnDelay;
+
+  const charControls = kineticChars.map((char) => ({
+    wght: gsap.quickTo(char, "--char-wght", { duration: 0.18, ease: "power3.out" }),
+    wdth: gsap.quickTo(char, "--char-wdth", { duration: 0.18, ease: "power3.out" }),
+    slnt: gsap.quickTo(char, "--char-slnt", { duration: 0.18, ease: "power3.out" }),
+    track: gsap.quickTo(char, "--char-track", { duration: 0.18, ease: "power3.out" }),
+    y: gsap.quickTo(char, "--char-y", { duration: 0.18, ease: "power3.out" }),
+    scaleY: gsap.quickTo(char, "--char-scale-y", { duration: 0.18, ease: "power3.out" }),
+  }));
+
+  const returnKineticChars = () => {
+    kineticReturnTween?.kill();
+    kineticReturnTween = gsap.to(kineticChars, {
+      "--char-wght": baseKineticState.wght,
+      "--char-wdth": baseKineticState.wdth,
+      "--char-slnt": baseKineticState.slnt,
+      "--char-track": baseKineticState.track,
+      "--char-y": baseKineticState.y,
+      "--char-scale-y": baseKineticState.scaleY,
+      duration: 1.35,
+      ease: "elastic.out(1, 0.42)",
+      stagger: { each: 0.012, from: "center" },
+    });
+  };
+
+  ScrollTrigger.create({
+    trigger: kineticSection,
+    start: "top bottom",
+    end: "bottom top",
+    onUpdate: (self) => {
+      const velocity = self.getVelocity();
+      const direction = velocity >= 0 ? 1 : -1;
+      const speed = gsap.utils.clamp(0, 1, Math.abs(velocity) / 2600);
+
+      kineticReturnDelay?.kill();
+      kineticReturnTween?.kill();
+
+      if (speed < 0.035) {
+        kineticReturnDelay = gsap.delayedCall(0.14, returnKineticChars);
+        return;
+      }
+
+      charControls.forEach((control, index) => {
+        const phase = Math.sin(index * 0.74 + speed * 5.8);
+        const alternate = index % 2 === 0 ? 1 : -1;
+        control.wght(baseKineticState.wght + speed * 360 + phase * speed * 90);
+        control.wdth(baseKineticState.wdth + speed * 42 + Math.abs(phase) * speed * 12);
+        control.slnt(direction > 0 ? -speed * 10 : -speed * 4);
+        control.track(baseKineticState.track + speed * 0.045);
+        control.y(direction * alternate * speed * 0.34);
+        control.scaleY(baseKineticState.scaleY + speed * 0.24 + Math.abs(phase) * speed * 0.08);
+      });
+
+      kineticReturnDelay = gsap.delayedCall(0.16, returnKineticChars);
+    },
+    onLeave: returnKineticChars,
+    onLeaveBack: returnKineticChars,
+  });
+}
+
 const revealSection = document.querySelector("#reveal-section");
 
 if (revealSection) {
