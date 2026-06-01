@@ -22,197 +22,217 @@ const loaderPercentage = document.querySelector("#loader-percentage");
 const webglCanvas = document.querySelector("#webgl-canvas");
 const siteShell = document.querySelector(".site-shell");
 const routeTransition = document.querySelector("#route-transition");
+const pointerState = {
+  clientX: window.innerWidth / 2,
+  clientY: window.innerHeight / 2,
+  normalizedX: 0,
+  normalizedY: 0,
+  hasPointer: false,
+};
+
+const updateGlobalPointerPosition = (event) => {
+  pointerState.clientX = event.clientX;
+  pointerState.clientY = event.clientY;
+  pointerState.normalizedX = (event.clientX / window.innerWidth) * 2 - 1;
+  pointerState.normalizedY = (event.clientY / window.innerHeight) * 2 - 1;
+  pointerState.hasPointer = true;
+};
+
+window.addEventListener("pointermove", updateGlobalPointerPosition, { passive: true });
+window.addEventListener("mousemove", updateGlobalPointerPosition, { passive: true });
 
 if (document.body.classList.contains("is-loading")) {
   lenis.stop();
 }
 
-const createLoaderField = (canvas) => {
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
-
-  if (!gl) {
+const createParticleVortex = (canvas) => {
+  if (!window.THREE || !canvas) {
     return null;
   }
 
-  const vertexSource = `
-    attribute vec2 a_position;
-    varying vec2 v_uv;
-
-    void main() {
-      v_uv = a_position * 0.5 + 0.5;
-      gl_Position = vec4(a_position, 0.0, 1.0);
-    }
-  `;
-
-  const fragmentSource = `
-    precision highp float;
-
-    uniform vec2 u_resolution;
-    uniform float u_time;
-    uniform float u_progress;
-    uniform float u_exit;
-    varying vec2 v_uv;
-
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-    }
-
-    float noise(vec2 p) {
-      vec2 i = floor(p);
-      vec2 f = fract(p);
-      vec2 u = f * f * (3.0 - 2.0 * f);
-
-      return mix(
-        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-      );
-    }
-
-    float fbm(vec2 p) {
-      float value = 0.0;
-      float amplitude = 0.5;
-
-      for (int i = 0; i < 5; i++) {
-        value += amplitude * noise(p);
-        p = mat2(1.62, 1.18, -1.18, 1.62) * p + 0.17;
-        amplitude *= 0.5;
-      }
-
-      return value;
-    }
-
-    void main() {
-      vec2 uv = v_uv;
-      vec2 centered = uv - 0.5;
-      centered.x *= u_resolution.x / u_resolution.y;
-
-      float exitWave = smoothstep(0.0, 1.0, u_exit);
-      float progressWave = smoothstep(0.0, 1.0, u_progress);
-      float radius = length(centered);
-      float angle = atan(centered.y, centered.x);
-      float swirl = sin(angle * 3.0 + u_time * 0.22) * 0.045;
-      vec2 flow = centered + normalize(centered + 0.0001) * exitWave * (0.32 + radius * 0.7);
-      flow += vec2(cos(u_time * 0.18), sin(u_time * 0.14)) * 0.08;
-      flow += vec2(swirl, -swirl) * (1.0 + exitWave * 2.0);
-
-      float field = fbm(flow * 2.25 + u_time * 0.055);
-      float silk = fbm(flow * 4.5 - u_time * 0.035 + field);
-      float vignette = smoothstep(0.86, 0.18, radius);
-      float reveal = smoothstep(0.05, 0.92, progressWave + field * 0.16);
-      float glow = smoothstep(0.78, 0.18, abs(radius - 0.24 - silk * 0.08));
-
-      vec3 black = vec3(0.006, 0.006, 0.007);
-      vec3 amber = vec3(0.74, 0.56, 0.26);
-      vec3 ivory = vec3(0.92, 0.86, 0.76);
-      vec3 color = mix(black, amber, field * 0.58 + silk * 0.18);
-      color = mix(color, ivory, glow * 0.18 * reveal);
-      color *= vignette + 0.22;
-      color += amber * progressWave * 0.05;
-      color += ivory * exitWave * glow * 0.2;
-
-      float alpha = mix(0.76, 1.0, reveal) * (1.0 - exitWave * 0.42);
-      gl_FragColor = vec4(color, alpha);
-    }
-  `;
-
-  const compileShader = (type, source) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.warn(gl.getShaderInfoLog(shader));
-      gl.deleteShader(shader);
-      return null;
-    }
-
-    return shader;
+  const particleCount = 5000;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 120);
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+    powerPreference: "high-performance",
+  });
+  const vortexGroup = new THREE.Group();
+  const positions = new Float32Array(particleCount * 3);
+  const targetPositions = new Float32Array(particleCount * 3);
+  const colors = new Float32Array(particleCount * 3);
+  const sizes = new Float32Array(particleCount);
+  const geometry = new THREE.BufferGeometry();
+  const scrollState = {
+    progress: 0,
+    loaderProgress: 0,
+    exit: 0,
+    rotationBoost: 0,
+    velocityBoost: 0,
   };
+  const mouseTarget = { x: 0, y: 0 };
+  const mouseLerp = { x: 0, y: 0 };
+  const clock = new THREE.Clock();
 
-  const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
-  const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
+  camera.position.set(0, 0, 18);
+  scene.fog = new THREE.FogExp2(0x020202, 0.035);
 
-  if (!vertexShader || !fragmentShader) {
-    return null;
+  for (let index = 0; index < particleCount; index += 1) {
+    const branch = index % 2 === 0 ? 1 : -1;
+    const ratio = index / particleCount;
+    const ribbonIndex = Math.floor(index / 2);
+    const angle = ribbonIndex * 0.055;
+    const radius = 2.25 + Math.sin(ratio * Math.PI * 10) * 0.26;
+    const wave = Math.sin(angle * 0.72) * 1.35;
+    const z = (ratio - 0.5) * 34;
+    const x = Math.cos(angle + branch * Math.PI) * radius + wave * 0.22;
+    const y = Math.sin(angle + branch * Math.PI) * radius * 0.72 + Math.cos(angle * 0.38) * 1.35;
+    const gridColumn = (index % 100) - 49.5;
+    const gridRow = Math.floor(index / 100) - 24.5;
+    const colorMix = ratio % 1;
+    const gold = new THREE.Color(0xc6a15b);
+    const ivory = new THREE.Color(0xf7f1e8);
+    const bronze = new THREE.Color(0x7a5b2b);
+    const color = colorMix > 0.68 ? ivory : gold.lerp(bronze, colorMix * 0.45);
+
+    positions[index * 3] = x;
+    positions[index * 3 + 1] = y;
+    positions[index * 3 + 2] = z;
+    targetPositions[index * 3] = gridColumn * 0.42;
+    targetPositions[index * 3 + 1] = gridRow * 0.32;
+    targetPositions[index * 3 + 2] = (Math.sin(gridColumn * 0.28) + Math.cos(gridRow * 0.34)) * 1.2;
+    colors[index * 3] = color.r;
+    colors[index * 3 + 1] = color.g;
+    colors[index * 3 + 2] = color.b;
+    sizes[index] = 18 + Math.random() * 18;
   }
 
-  const program = gl.createProgram();
-  gl.attachShader(program, vertexShader);
-  gl.attachShader(program, fragmentShader);
-  gl.linkProgram(program);
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("aTarget", new THREE.BufferAttribute(targetPositions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
 
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.warn(gl.getProgramInfoLog(program));
-    return null;
-  }
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true,
+    uniforms: {
+      uTime: { value: 0 },
+      uSpread: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uLoader: { value: 0 },
+    },
+    vertexShader: `
+      attribute vec3 aTarget;
+      attribute float aSize;
+      attribute vec3 color;
+      varying vec3 vColor;
+      uniform float uTime;
+      uniform float uSpread;
+      uniform float uPixelRatio;
+      uniform float uLoader;
 
-  const positionBuffer = gl.createBuffer();
-  const positionLocation = gl.getAttribLocation(program, "a_position");
-  const resolutionLocation = gl.getUniformLocation(program, "u_resolution");
-  const timeLocation = gl.getUniformLocation(program, "u_time");
-  const progressLocation = gl.getUniformLocation(program, "u_progress");
-  const exitLocation = gl.getUniformLocation(program, "u_exit");
-  const uniforms = { progress: 0, exit: 0 };
-  let frameId = 0;
-  let startedAt = performance.now();
+      void main() {
+        vec3 transformed = mix(position, aTarget, uSpread);
+        transformed.x += sin(uTime * 0.55 + position.z * 0.18) * (0.16 + uLoader * 0.22);
+        transformed.y += cos(uTime * 0.42 + position.x * 0.26) * (0.12 + uLoader * 0.18);
+        vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (1.0 + uLoader * 0.45) / max(2.4, -mvPosition.z * 0.22);
+        gl_Position = projectionMatrix * mvPosition;
+        vColor = color;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-    gl.STATIC_DRAW,
-  );
+      void main() {
+        vec2 center = gl_PointCoord - vec2(0.5);
+        float dist = length(center);
+        float glow = smoothstep(0.5, 0.0, dist);
+        float core = smoothstep(0.18, 0.0, dist);
+        if (glow <= 0.02) discard;
+        gl_FragColor = vec4(vColor + core * 0.38, glow * 0.62);
+      }
+    `,
+  });
+
+  const particles = new THREE.Points(geometry, material);
+  vortexGroup.add(particles);
+  scene.add(vortexGroup);
 
   const resize = () => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.floor(window.innerWidth * pixelRatio);
-    const height = Math.floor(window.innerHeight * pixelRatio);
-
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-
-    gl.viewport(0, 0, width, height);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    material.uniforms.uPixelRatio.value = pixelRatio;
   };
 
-  const render = (now) => {
-    resize();
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-    gl.enableVertexAttribArray(positionLocation);
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-    gl.uniform1f(timeLocation, (now - startedAt) * 0.001);
-    gl.uniform1f(progressLocation, uniforms.progress);
-    gl.uniform1f(exitLocation, uniforms.exit);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-    frameId = requestAnimationFrame(render);
+  const render = () => {
+    const elapsed = clock.getElapsedTime();
+    const scrollProgress = scrollState.progress;
+    mouseTarget.x = pointerState.normalizedX;
+    mouseTarget.y = pointerState.normalizedY;
+    mouseLerp.x += (mouseTarget.x - mouseLerp.x) * 0.055;
+    mouseLerp.y += (mouseTarget.y - mouseLerp.y) * 0.055;
+    scrollState.rotationBoost += (scrollProgress - scrollState.rotationBoost) * 0.035;
+    scrollState.velocityBoost *= 0.92;
+
+    material.uniforms.uTime.value = elapsed;
+    material.uniforms.uSpread.value = scrollProgress;
+    material.uniforms.uLoader.value = scrollState.loaderProgress;
+    vortexGroup.rotation.x = mouseLerp.y * 0.24 + scrollProgress * 0.18;
+    vortexGroup.rotation.y = mouseLerp.x * 0.36 + elapsed * (0.035 + scrollState.rotationBoost * 0.18 + scrollState.velocityBoost * 0.12);
+    vortexGroup.rotation.z = Math.sin(elapsed * 0.12) * 0.08 + scrollProgress * 0.28;
+    particles.rotation.z = elapsed * (0.012 + scrollProgress * 0.09);
+    camera.position.z = 18 - scrollProgress * 12 - scrollState.exit * 2.2;
+    camera.position.x = mouseLerp.x * 0.95;
+    camera.position.y = -mouseLerp.y * 0.72;
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(render);
   };
 
-  frameId = requestAnimationFrame(render);
+  resize();
   window.addEventListener("resize", resize);
+  requestAnimationFrame(render);
+
+  ScrollTrigger.create({
+    id: "particle-vortex-scroll",
+    trigger: document.body,
+    start: "top top",
+    end: "bottom bottom",
+    scrub: true,
+    onUpdate: (self) => {
+      scrollState.progress = gsap.utils.clamp(0, 1, self.progress);
+      scrollState.velocityBoost = Math.max(
+        scrollState.velocityBoost,
+        gsap.utils.clamp(0, 1, Math.abs(self.getVelocity()) / 3200),
+      );
+    },
+  });
 
   return {
     setProgress(value) {
-      uniforms.progress = gsap.utils.clamp(0, 1, value);
+      scrollState.loaderProgress = gsap.utils.clamp(0, 1, value);
     },
     setExit(value) {
-      uniforms.exit = gsap.utils.clamp(0, 1, value);
+      scrollState.exit = gsap.utils.clamp(0, 1, value);
     },
-    destroy() {
-      cancelAnimationFrame(frameId);
-      window.removeEventListener("resize", resize);
-      gl.deleteBuffer(positionBuffer);
-      gl.deleteProgram(program);
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
+    refresh() {
+      resize();
+      ScrollTrigger.refresh();
     },
   };
 };
 
-const loaderField = webglCanvas ? createLoaderField(webglCanvas) : null;
+const particleVortex = createParticleVortex(webglCanvas);
 
 if (loader && loaderPercentage) {
   const loaderState = { progress: 0, exit: 0 };
@@ -236,7 +256,7 @@ if (loader && loaderPercentage) {
       onUpdate: () => {
         const roundedProgress = Math.round(loaderState.progress);
         loaderPercentage.textContent = roundedProgress.toString().padStart(2, "0");
-        loaderField?.setProgress(roundedProgress / 100);
+        particleVortex?.setProgress(roundedProgress / 100);
       },
     })
     .to(loaderEmblem, { rotate: 45, scale: 1.12, opacity: 0, duration: 0.9, ease: "power3.inOut" }, "-=0.15")
@@ -246,33 +266,19 @@ if (loader && loaderPercentage) {
       exit: 1,
       duration: 1.15,
       ease: "power3.inOut",
-      onUpdate: () => loaderField?.setExit(loaderState.exit),
+      onUpdate: () => particleVortex?.setExit(loaderState.exit),
     }, "<")
     .to(loader, { clipPath: "inset(0 50% 0 50%)", duration: 1.15, ease: "power4.inOut" }, "<")
-    .to(webglCanvas, { scale: 1.22, opacity: 0, filter: "blur(18px)", duration: 1.15, ease: "power3.inOut" }, "<")
+    .to(webglCanvas, { scale: 1.04, opacity: 0.86, filter: "blur(0px)", duration: 1.15, ease: "power3.inOut" }, "<")
     .to(siteShell, { autoAlpha: 1, y: 0, scale: 1, duration: 1.2, ease: "power3.out" }, "<0.16")
-    .set([loader, webglCanvas], { display: "none" })
-    .call(() => loaderField?.destroy());
+    .set(loader, { display: "none" })
+    .call(() => particleVortex?.refresh());
 }
 
 const cursorDot = document.querySelector(".cursor-dot");
-const pointerState = {
-  clientX: window.innerWidth / 2,
-  clientY: window.innerHeight / 2,
-  hasPointer: false,
-};
 const canUseCustomCursor = window.matchMedia(
   "(pointer: fine) and (prefers-reduced-motion: no-preference)",
 ).matches;
-
-const updateGlobalPointerPosition = (event) => {
-  pointerState.clientX = event.clientX;
-  pointerState.clientY = event.clientY;
-  pointerState.hasPointer = true;
-};
-
-window.addEventListener("pointermove", updateGlobalPointerPosition, { passive: true });
-window.addEventListener("mousemove", updateGlobalPointerPosition, { passive: true });
 
 if (cursorDot && canUseCustomCursor) {
   document.documentElement.classList.add("has-custom-cursor");
@@ -999,7 +1005,11 @@ let activeRouteController;
 let isRouteTransitioning = false;
 
 const resetScrollSystemsForRoute = () => {
-  ScrollTrigger.getAll().forEach((trigger) => trigger.kill(true));
+  ScrollTrigger.getAll().forEach((trigger) => {
+    if (trigger.vars.id !== "particle-vortex-scroll") {
+      trigger.kill(true);
+    }
+  });
   ScrollTrigger.clearScrollMemory();
   gsap.killTweensOf(siteShell.children);
   lenis.scrollTo(0, { immediate: true });

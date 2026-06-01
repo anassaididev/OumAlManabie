@@ -367,13 +367,13 @@ a:focus-visible {
 #webgl-canvas {
   position: fixed;
   inset: 0;
-  z-index: 9400;
+  z-index: 0;
   width: 100vw;
   height: 100vh;
   pointer-events: none;
   opacity: 1;
   background: #020202;
-  transform: scale(1);
+  transform: translateZ(0) scale(1);
   transform-origin: center;
   will-change: transform, opacity, filter;
 }
@@ -484,8 +484,10 @@ a:focus-visible {
 
 .site-shell {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   overflow-x: clip;
+  will-change: transform;
 }
 
 .site-shell::before {
