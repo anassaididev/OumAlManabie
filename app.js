@@ -255,9 +255,23 @@ if (loader && loaderPercentage) {
 }
 
 const cursorDot = document.querySelector(".cursor-dot");
+const pointerState = {
+  clientX: window.innerWidth / 2,
+  clientY: window.innerHeight / 2,
+  hasPointer: false,
+};
 const canUseCustomCursor = window.matchMedia(
   "(pointer: fine) and (prefers-reduced-motion: no-preference)",
 ).matches;
+
+const updateGlobalPointerPosition = (event) => {
+  pointerState.clientX = event.clientX;
+  pointerState.clientY = event.clientY;
+  pointerState.hasPointer = true;
+};
+
+window.addEventListener("pointermove", updateGlobalPointerPosition, { passive: true });
+window.addEventListener("mousemove", updateGlobalPointerPosition, { passive: true });
 
 if (cursorDot && canUseCustomCursor) {
   document.documentElement.classList.add("has-custom-cursor");
@@ -267,18 +281,106 @@ if (cursorDot && canUseCustomCursor) {
   const cursorX = gsap.quickTo(cursorDot, "x", { duration: 0.28, ease: "power3.out" });
   const cursorY = gsap.quickTo(cursorDot, "y", { duration: 0.28, ease: "power3.out" });
   const activateCursor = () => cursorDot.classList.add("is-active");
-  const deactivateCursor = () => cursorDot.classList.remove("is-active", "is-hovering");
+  const deactivateCursor = () => cursorDot.classList.remove("is-active", "is-hovering", "is-magnetic");
 
-  window.addEventListener("mousemove", (event) => {
+  window.addEventListener("pointermove", (event) => {
+    updateGlobalPointerPosition(event);
     activateCursor();
-    cursorX(event.clientX);
-    cursorY(event.clientY);
-  });
+    cursorX(pointerState.clientX);
+    cursorY(pointerState.clientY);
+  }, { passive: true });
   window.addEventListener("mouseleave", deactivateCursor);
 
-  gsap.utils.toArray("a, button, .bento-card, [data-cursor='magnetic']").forEach((target) => {
+  gsap.utils.toArray("a, button, .magnetic-target, [data-cursor='magnetic']").forEach((target) => {
     target.addEventListener("mouseenter", () => cursorDot.classList.add("is-hovering"));
     target.addEventListener("mouseleave", () => cursorDot.classList.remove("is-hovering"));
+  });
+}
+
+const magneticTargets = gsap.utils.toArray(".magnetic-target");
+
+if (canUseCustomCursor && magneticTargets.length) {
+  const magneticThreshold = 60;
+  const magneticStates = magneticTargets.map((target) => ({
+    target,
+    isActive: false,
+    resetTween: null,
+    x: gsap.quickTo(target, "--magnetic-x", { duration: 0.34, ease: "power3.out" }),
+    y: gsap.quickTo(target, "--magnetic-y", { duration: 0.34, ease: "power3.out" }),
+    tiltX: gsap.quickTo(target, "--magnetic-tilt-x", { duration: 0.34, ease: "power3.out" }),
+    scale: gsap.quickTo(target, "--magnetic-scale", { duration: 0.34, ease: "power3.out" }),
+  }));
+
+  const releaseMagneticTarget = (state) => {
+    if (!state.isActive) {
+      return;
+    }
+
+    state.isActive = false;
+    state.resetTween?.kill();
+    state.resetTween = gsap.to(state.target, {
+      "--magnetic-x": 0,
+      "--magnetic-y": 0,
+      "--magnetic-tilt-x": 0,
+      "--magnetic-scale": 1,
+      duration: 0.95,
+      ease: "elastic.out(1, 0.42)",
+      overwrite: true,
+    });
+  };
+
+  gsap.ticker.add(() => {
+    if (!pointerState.hasPointer || document.body.classList.contains("is-loading")) {
+      return;
+    }
+
+    let hasMagneticLock = false;
+
+    magneticStates.forEach((state) => {
+      const rect = state.target.getBoundingClientRect();
+      const expandedLeft = rect.left - magneticThreshold;
+      const expandedRight = rect.right + magneticThreshold;
+      const expandedTop = rect.top - magneticThreshold;
+      const expandedBottom = rect.bottom + magneticThreshold;
+      const isInsideMagneticField =
+        pointerState.clientX >= expandedLeft &&
+        pointerState.clientX <= expandedRight &&
+        pointerState.clientY >= expandedTop &&
+        pointerState.clientY <= expandedBottom;
+
+      if (!isInsideMagneticField) {
+        releaseMagneticTarget(state);
+        return;
+      }
+
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const deltaX = pointerState.clientX - centerX;
+      const deltaY = pointerState.clientY - centerY;
+      const outsideX = Math.max(Math.abs(deltaX) - rect.width / 2, 0);
+      const outsideY = Math.max(Math.abs(deltaY) - rect.height / 2, 0);
+      const outsideDistance = Math.hypot(outsideX, outsideY);
+      const proximity = 1 - gsap.utils.clamp(0, 1, outsideDistance / magneticThreshold);
+      const easedProximity = 1 - Math.pow(1 - proximity, 3);
+      const pullLimit = 28;
+      const normalizedX = gsap.utils.clamp(-1, 1, deltaX / (rect.width / 2 + magneticThreshold));
+      const normalizedY = gsap.utils.clamp(-1, 1, deltaY / (rect.height / 2 + magneticThreshold));
+
+      state.resetTween?.kill();
+      state.isActive = true;
+      hasMagneticLock = true;
+      state.x(normalizedX * pullLimit * easedProximity);
+      state.y(normalizedY * pullLimit * easedProximity);
+      state.tiltX(normalizedY * -7 * easedProximity);
+      state.scale(1 + easedProximity * 0.018);
+    });
+
+    cursorDot?.classList.toggle("is-magnetic", hasMagneticLock);
+  });
+
+  window.addEventListener("mouseleave", () => {
+    magneticStates.forEach(releaseMagneticTarget);
+    cursorDot?.classList.remove("is-magnetic");
   });
 }
 
@@ -472,7 +574,7 @@ if (audioToggle && soundEngine) {
     }
   });
 
-  gsap.utils.toArray("a, button, .bento-card, [data-cursor='magnetic']").forEach((target) => {
+  gsap.utils.toArray("a, button, .magnetic-target, [data-cursor='magnetic']").forEach((target) => {
     target.addEventListener("pointerenter", () => soundEngine.playHoverTone());
   });
 

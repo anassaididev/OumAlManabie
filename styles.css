@@ -152,6 +152,30 @@ a:focus-visible {
   mix-blend-mode: difference;
 }
 
+.cursor-dot.is-magnetic {
+  width: 5.25rem;
+  height: 5.25rem;
+  border-color: rgba(198, 161, 91, 0.92);
+  background: rgba(255, 255, 255, 0.02);
+  box-shadow:
+    0 0 0 1px rgba(247, 241, 232, 0.1),
+    0 0 3.5rem rgba(198, 161, 91, 0.28);
+  mix-blend-mode: difference;
+}
+
+.magnetic-target {
+  --magnetic-x: 0;
+  --magnetic-y: 0;
+  --magnetic-tilt-x: 0;
+  --magnetic-scale: 1;
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  translate: calc(var(--magnetic-x) * 1px) calc(var(--magnetic-y) * 1px);
+  rotate: 1 0 0 calc(var(--magnetic-tilt-x) * 1deg);
+  scale: var(--magnetic-scale);
+  will-change: translate, rotate, scale, transform, opacity;
+}
+
 @media (pointer: fine) {
   html.has-custom-cursor,
   html.has-custom-cursor * {
