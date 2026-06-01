@@ -12,7 +12,19 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body class="is-loading">
+    <div id="loader" class="loader" aria-live="polite" aria-label="Loading Oum Al Manabie experience">
+      <div class="loader__emblem" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <p class="loader__label">Opening the gates</p>
+      <p class="loader__progress"><span id="loader-percentage">00</span><span>%</span></p>
+    </div>
+
+    <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
     <main class="site-shell" data-scroll-container>
       <header id="hero" class="hero">
         <div class="hero__atmosphere" aria-hidden="true"></div>

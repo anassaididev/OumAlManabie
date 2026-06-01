@@ -17,6 +17,243 @@ gsap.ticker.add((time) => {
 
 gsap.ticker.lagSmoothing(0);
 
+const loader = document.querySelector("#loader");
+const loaderPercentage = document.querySelector("#loader-percentage");
+const webglCanvas = document.querySelector("#webgl-canvas");
+const siteShell = document.querySelector(".site-shell");
+
+if (document.body.classList.contains("is-loading")) {
+  lenis.stop();
+}
+
+const createLoaderField = (canvas) => {
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
+
+  if (!gl) {
+    return null;
+  }
+
+  const vertexSource = `
+    attribute vec2 a_position;
+    varying vec2 v_uv;
+
+    void main() {
+      v_uv = a_position * 0.5 + 0.5;
+      gl_Position = vec4(a_position, 0.0, 1.0);
+    }
+  `;
+
+  const fragmentSource = `
+    precision highp float;
+
+    uniform vec2 u_resolution;
+    uniform float u_time;
+    uniform float u_progress;
+    uniform float u_exit;
+    varying vec2 v_uv;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+
+      return mix(
+        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    float fbm(vec2 p) {
+      float value = 0.0;
+      float amplitude = 0.5;
+
+      for (int i = 0; i < 5; i++) {
+        value += amplitude * noise(p);
+        p = mat2(1.62, 1.18, -1.18, 1.62) * p + 0.17;
+        amplitude *= 0.5;
+      }
+
+      return value;
+    }
+
+    void main() {
+      vec2 uv = v_uv;
+      vec2 centered = uv - 0.5;
+      centered.x *= u_resolution.x / u_resolution.y;
+
+      float exitWave = smoothstep(0.0, 1.0, u_exit);
+      float progressWave = smoothstep(0.0, 1.0, u_progress);
+      float radius = length(centered);
+      float angle = atan(centered.y, centered.x);
+      float swirl = sin(angle * 3.0 + u_time * 0.22) * 0.045;
+      vec2 flow = centered + normalize(centered + 0.0001) * exitWave * (0.32 + radius * 0.7);
+      flow += vec2(cos(u_time * 0.18), sin(u_time * 0.14)) * 0.08;
+      flow += vec2(swirl, -swirl) * (1.0 + exitWave * 2.0);
+
+      float field = fbm(flow * 2.25 + u_time * 0.055);
+      float silk = fbm(flow * 4.5 - u_time * 0.035 + field);
+      float vignette = smoothstep(0.86, 0.18, radius);
+      float reveal = smoothstep(0.05, 0.92, progressWave + field * 0.16);
+      float glow = smoothstep(0.78, 0.18, abs(radius - 0.24 - silk * 0.08));
+
+      vec3 black = vec3(0.006, 0.006, 0.007);
+      vec3 amber = vec3(0.74, 0.56, 0.26);
+      vec3 ivory = vec3(0.92, 0.86, 0.76);
+      vec3 color = mix(black, amber, field * 0.58 + silk * 0.18);
+      color = mix(color, ivory, glow * 0.18 * reveal);
+      color *= vignette + 0.22;
+      color += amber * progressWave * 0.05;
+      color += ivory * exitWave * glow * 0.2;
+
+      float alpha = mix(0.76, 1.0, reveal) * (1.0 - exitWave * 0.42);
+      gl_FragColor = vec4(color, alpha);
+    }
+  `;
+
+  const compileShader = (type, source) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.warn(gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+
+    return shader;
+  };
+
+  const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
+  const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
+
+  if (!vertexShader || !fragmentShader) {
+    return null;
+  }
+
+  const program = gl.createProgram();
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.warn(gl.getProgramInfoLog(program));
+    return null;
+  }
+
+  const positionBuffer = gl.createBuffer();
+  const positionLocation = gl.getAttribLocation(program, "a_position");
+  const resolutionLocation = gl.getUniformLocation(program, "u_resolution");
+  const timeLocation = gl.getUniformLocation(program, "u_time");
+  const progressLocation = gl.getUniformLocation(program, "u_progress");
+  const exitLocation = gl.getUniformLocation(program, "u_exit");
+  const uniforms = { progress: 0, exit: 0 };
+  let frameId = 0;
+  let startedAt = performance.now();
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+    gl.STATIC_DRAW,
+  );
+
+  const resize = () => {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.floor(window.innerWidth * pixelRatio);
+    const height = Math.floor(window.innerHeight * pixelRatio);
+
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    gl.viewport(0, 0, width, height);
+  };
+
+  const render = (now) => {
+    resize();
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+    gl.enableVertexAttribArray(positionLocation);
+    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
+    gl.uniform1f(timeLocation, (now - startedAt) * 0.001);
+    gl.uniform1f(progressLocation, uniforms.progress);
+    gl.uniform1f(exitLocation, uniforms.exit);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    frameId = requestAnimationFrame(render);
+  };
+
+  frameId = requestAnimationFrame(render);
+  window.addEventListener("resize", resize);
+
+  return {
+    setProgress(value) {
+      uniforms.progress = gsap.utils.clamp(0, 1, value);
+    },
+    setExit(value) {
+      uniforms.exit = gsap.utils.clamp(0, 1, value);
+    },
+    destroy() {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", resize);
+      gl.deleteBuffer(positionBuffer);
+      gl.deleteProgram(program);
+      gl.deleteShader(vertexShader);
+      gl.deleteShader(fragmentShader);
+    },
+  };
+};
+
+const loaderField = webglCanvas ? createLoaderField(webglCanvas) : null;
+
+if (loader && loaderPercentage) {
+  const loaderState = { progress: 0, exit: 0 };
+  const loaderEmblem = loader.querySelector(".loader__emblem");
+  const loaderText = loader.querySelectorAll(".loader__label, .loader__progress");
+
+  gsap.set(siteShell, { autoAlpha: 0, y: 80, scale: 0.985, willChange: "transform, opacity" });
+  gsap.set(loaderEmblem, { rotate: 0, scale: 0.94 });
+
+  const finishLoading = () => {
+    document.body.classList.remove("is-loading");
+    lenis.start();
+    ScrollTrigger.refresh();
+  };
+
+  gsap.timeline({ defaults: { ease: "power2.out" } })
+    .to(loaderState, {
+      progress: 100,
+      duration: 2,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        const roundedProgress = Math.round(loaderState.progress);
+        loaderPercentage.textContent = roundedProgress.toString().padStart(2, "0");
+        loaderField?.setProgress(roundedProgress / 100);
+      },
+    })
+    .to(loaderEmblem, { rotate: 45, scale: 1.12, opacity: 0, duration: 0.9, ease: "power3.inOut" }, "-=0.15")
+    .to(loaderText, { y: -36, opacity: 0, duration: 0.75, stagger: 0.06 }, "<")
+    .call(finishLoading, null, "<0.18")
+    .to(loaderState, {
+      exit: 1,
+      duration: 1.15,
+      ease: "power3.inOut",
+      onUpdate: () => loaderField?.setExit(loaderState.exit),
+    }, "<")
+    .to(loader, { clipPath: "inset(0 50% 0 50%)", duration: 1.15, ease: "power4.inOut" }, "<")
+    .to(webglCanvas, { scale: 1.22, opacity: 0, filter: "blur(18px)", duration: 1.15, ease: "power3.inOut" }, "<")
+    .to(siteShell, { autoAlpha: 1, y: 0, scale: 1, duration: 1.2, ease: "power3.out" }, "<0.16")
+    .set([loader, webglCanvas], { display: "none" })
+    .call(() => loaderField?.destroy());
+}
+
 const cursorDot = document.querySelector(".cursor-dot");
 const canUseCustomCursor = window.matchMedia(
   "(pointer: fine) and (prefers-reduced-motion: no-preference)",

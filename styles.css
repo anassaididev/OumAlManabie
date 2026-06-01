@@ -164,6 +164,133 @@ a:focus-visible {
   }
 }
 
+.is-loading {
+  overflow: hidden;
+}
+
+.is-loading .site-shell {
+  opacity: 0;
+  transform: translate3d(0, 5rem, 0) scale(0.985);
+}
+
+#webgl-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 9400;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: 1;
+  background: #020202;
+  transform: scale(1);
+  transform-origin: center;
+  will-change: transform, opacity, filter;
+}
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  overflow: hidden;
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle at 50% 44%, rgba(198, 161, 91, 0.1), transparent 24rem),
+    #020202;
+  clip-path: inset(0 0 0 0);
+  will-change: clip-path, transform, opacity;
+}
+
+.loader::before,
+.loader::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  content: "";
+  background: linear-gradient(180deg, transparent, rgba(198, 161, 91, 0.32), transparent);
+  opacity: 0.7;
+}
+
+.loader::before {
+  left: 50%;
+}
+
+.loader::after {
+  right: 50%;
+}
+
+.loader__emblem {
+  position: relative;
+  width: clamp(7rem, 13vw, 12rem);
+  aspect-ratio: 1;
+  opacity: 0.82;
+  will-change: transform, opacity;
+}
+
+.loader__emblem::before,
+.loader__emblem::after,
+.loader__emblem span {
+  position: absolute;
+  inset: 18%;
+  content: "";
+  border: 1px solid rgba(198, 161, 91, 0.62);
+  transform-origin: center;
+}
+
+.loader__emblem::before {
+  transform: rotate(45deg);
+}
+
+.loader__emblem::after {
+  inset: 34%;
+  border-color: rgba(247, 241, 232, 0.28);
+  border-radius: 50%;
+}
+
+.loader__emblem span:nth-child(1) {
+  inset: 4%;
+  border-color: rgba(247, 241, 232, 0.14);
+}
+
+.loader__emblem span:nth-child(2) {
+  inset: 24%;
+  transform: rotate(45deg);
+  border-color: rgba(198, 161, 91, 0.38);
+}
+
+.loader__emblem span:nth-child(3) {
+  inset: 44% 10%;
+  border-width: 1px 0 0;
+  border-color: rgba(247, 241, 232, 0.36);
+}
+
+.loader__label {
+  color: rgba(247, 241, 232, 0.54);
+  font-size: clamp(0.68rem, 0.9vw, 0.78rem);
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+}
+
+.loader__progress {
+  max-width: none;
+  color: var(--color-ink);
+  font-size: clamp(3.25rem, 8vw, 7.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  line-height: 0.86;
+  letter-spacing: -0.08em;
+  will-change: transform, opacity;
+}
+
+.loader__progress span:last-child {
+  color: var(--color-gold);
+}
+
 .site-shell {
   position: relative;
   isolation: isolate;
